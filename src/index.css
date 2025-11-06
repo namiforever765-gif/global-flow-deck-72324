@@ -8,8 +8,8 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Executive Minimal Design System - ScaleGlobal Hub */
-    --background: 217 20% 98.2%; /* #FAFAFB */
+    /* Regnova Hub Design System - Soft beige with gradient blue */
+    --background: 36 30% 98%; /* #FAF8F6 soft beige */
     --foreground: 222 15% 6%; /* #0F1115 */
 
     --card: 0 0% 100%;

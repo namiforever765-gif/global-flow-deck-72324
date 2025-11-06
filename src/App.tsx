@@ -17,6 +17,7 @@ import Tools from "./pages/Tools";
 import Network from "./pages/Network";
 import Chat from "./pages/Chat";
 import Engagements from "./pages/Engagements";
+import EngagementDetail from "./pages/EngagementDetail";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/engagements" element={<Engagements />} />
+            <Route path="/engagement/:id" element={<EngagementDetail />} />
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/channels" element={<Channels />} />

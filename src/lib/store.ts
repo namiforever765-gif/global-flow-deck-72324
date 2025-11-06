@@ -33,6 +33,50 @@ export interface Activity {
   type: string;
 }
 
+export type EngagementStage = 'Strategy' | 'Access' | 'Development';
+export type EngagementStatus = 'Draft' | 'In Setup' | 'Active' | 'Completed';
+
+export interface ServiceComponent {
+  id: string;
+  name: string;
+  enabled: boolean;
+}
+
+export interface DecisionLogEntry {
+  id: string;
+  timestamp: string;
+  user: string;
+  role: UserRole;
+  description: string;
+  actionType: 'approval' | 'note' | 'update' | 'gate_transition';
+}
+
+export interface Engagement {
+  id: string;
+  title: string;
+  market: string;
+  category: string;
+  status: EngagementStatus;
+  currentStage: EngagementStage;
+  sgOpsLead: string;
+  brandExec: string;
+  regLead: string;
+  financeContact: string;
+  clientName: string;
+  serviceComponents: ServiceComponent[];
+  startDate: string;
+  targetCompletion: string;
+  lastUpdated: string;
+  strategyNotes: string;
+  strategyFiles: string[];
+  accessWorkplan: string;
+  developmentNotes: string;
+  linkedSKUs: string[];
+  decisionLog: DecisionLogEntry[];
+  accessApproved: boolean;
+  developmentApproved: boolean;
+}
+
 interface AppState {
   currentUser: User | null;
   currentBrand: Brand;
@@ -40,6 +84,7 @@ interface AppState {
   approvals: Approval[];
   activities: Activity[];
   searchOpen: boolean;
+  engagements: Engagement[];
   
   setCurrentUser: (user: User | null) => void;
   setCurrentBrand: (brand: Brand) => void;
@@ -48,6 +93,9 @@ interface AppState {
   deferItem: (id: string) => void;
   addActivity: (activity: Activity) => void;
   toggleSearch: () => void;
+  addEngagement: (engagement: Engagement) => void;
+  updateEngagement: (id: string, updates: Partial<Engagement>) => void;
+  addDecisionLogEntry: (engagementId: string, entry: DecisionLogEntry) => void;
 }
 
 export const useStore = create<AppState>((set) => ({
@@ -72,6 +120,47 @@ export const useStore = create<AppState>((set) => ({
     { id: '10', timestamp: new Date(Date.now() - 36000000).toISOString(), description: 'PDP health score improved to 87', type: 'marketing' },
   ],
   searchOpen: false,
+  engagements: [
+    {
+      id: 'eng-001',
+      title: 'WB Indonesia Market Entry',
+      market: 'Indonesia',
+      category: 'Wellness',
+      status: 'Active',
+      currentStage: 'Access',
+      sgOpsLead: 'Anika',
+      brandExec: 'Kiran',
+      regLead: 'Meera',
+      financeContact: 'Ravi',
+      clientName: 'Kalbe Distribution',
+      serviceComponents: [
+        { id: 'reg', name: 'Regulatory & Compliance Management', enabled: true },
+        { id: 'pms', name: 'PMS', enabled: true },
+        { id: 'renewals', name: 'Renewals', enabled: false },
+        { id: 'docs', name: 'Documentation Maintenance', enabled: true },
+      ],
+      startDate: '2025-10-01',
+      targetCompletion: '2026-03-31',
+      lastUpdated: new Date(Date.now() - 3600000).toISOString(),
+      strategyNotes: 'ID wellness market shows strong growth. TAM $420M with 18% YoY growth.',
+      strategyFiles: [],
+      accessWorkplan: 'BPOM registration complete. Kalbe partnership active. Shopee channel live.',
+      developmentNotes: '',
+      linkedSKUs: ['WB-C500', 'WB-MultiV'],
+      decisionLog: [
+        {
+          id: 'dec-001',
+          timestamp: new Date(Date.now() - 86400000).toISOString(),
+          user: 'Kiran',
+          role: 'Brand Exec',
+          description: 'Approved ID market entry strategy',
+          actionType: 'approval'
+        }
+      ],
+      accessApproved: false,
+      developmentApproved: false,
+    }
+  ],
   
   setCurrentUser: (user) => set({ currentUser: user }),
   setCurrentBrand: (brand) => set({ currentBrand: brand }),
@@ -90,6 +179,28 @@ export const useStore = create<AppState>((set) => ({
     activities: [activity, ...state.activities].slice(0, 50)
   })),
   toggleSearch: () => set((state) => ({ searchOpen: !state.searchOpen })),
+  addEngagement: (engagement) => set((state) => ({
+    engagements: [...state.engagements, engagement],
+    activities: [
+      { 
+        id: `activity-${Date.now()}`, 
+        timestamp: new Date().toISOString(), 
+        description: `New engagement created: ${engagement.title}`, 
+        type: 'engagement' 
+      },
+      ...state.activities
+    ]
+  })),
+  updateEngagement: (id, updates) => set((state) => ({
+    engagements: state.engagements.map(e => e.id === id ? { ...e, ...updates, lastUpdated: new Date().toISOString() } : e)
+  })),
+  addDecisionLogEntry: (engagementId, entry) => set((state) => ({
+    engagements: state.engagements.map(e => 
+      e.id === engagementId 
+        ? { ...e, decisionLog: [...e.decisionLog, entry], lastUpdated: new Date().toISOString() }
+        : e
+    )
+  })),
 }));
 
 export const mockUsers: User[] = [

@@ -92,9 +92,8 @@ export function Layout({
       <aside className="w-64 bg-card border-r border-border flex flex-col">
         {/* Logo */}
         <div className="h-16 flex items-center px-6 border-b border-border">
-          <Link to="/" className="font-semibold text-lg text-foreground">
-            Regnova Hub
-          </Link>
+          <Link to="/" className="font-semibold text-lg text-foreground">SCALEGLOBAL Hub
+        </Link>
         </div>
 
         {/* Navigation */}

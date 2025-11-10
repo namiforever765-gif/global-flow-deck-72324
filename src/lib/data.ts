@@ -5,9 +5,11 @@ export interface SKU {
   name: string;
   category: string;
   brand: string;
+  variant?: string;
   status: 'Strategy-fit' | 'Access-ready' | 'Live' | 'Pending';
   readinessScore: number;
   markets: string[];
+  linkedEngagements?: string[];
 }
 
 export interface Channel {
@@ -69,14 +71,14 @@ export interface InventoryItem {
 }
 
 export const skus: SKU[] = [
-  { id: 'WB-C500', name: 'Vitamin C 500mg', category: 'Supplements', brand: 'Wellbene Global', status: 'Live', readinessScore: 92, markets: ['ID', 'SG', 'PH'] },
-  { id: 'WB-SleepG', name: 'Sleep Gummies', category: 'Supplements', brand: 'Wellbene Global', status: 'Live', readinessScore: 88, markets: ['ID', 'SG'] },
-  { id: 'WB-CollagenS', name: 'Collagen Serum', category: 'Beauty', brand: 'Wellbene Global', status: 'Access-ready', readinessScore: 76, markets: ['SG', 'PH'] },
-  { id: 'WB-DermaS', name: 'Derma Shield SPF50', category: 'Beauty', brand: 'Wellbene Global', status: 'Live', readinessScore: 94, markets: ['ID', 'SG', 'PH'] },
-  { id: 'WB-Probiotic', name: 'Probiotic Complex', category: 'Supplements', brand: 'Wellbene Global', status: 'Strategy-fit', readinessScore: 45, markets: [] },
-  { id: 'WB-MultiV', name: 'Multivitamin Plus', category: 'Supplements', brand: 'Wellbene Global', status: 'Live', readinessScore: 90, markets: ['ID', 'SG'] },
-  { id: 'WB-OmegaD', name: 'Omega-3 Deep Sea', category: 'Supplements', brand: 'Wellbene Global', status: 'Pending', readinessScore: 68, markets: ['ID'] },
-  { id: 'WB-ZincB', name: 'Zinc Boost', category: 'Supplements', brand: 'Wellbene Global', status: 'Live', readinessScore: 85, markets: ['SG', 'PH'] },
+  { id: 'WB-C500', name: 'Vitamin C 500mg', category: 'Supplements', brand: 'Wellbene Global', variant: '60 capsules', status: 'Live', readinessScore: 92, markets: ['ID', 'SG', 'PH'], linkedEngagements: ['eng-001'] },
+  { id: 'WB-SleepG', name: 'Sleep Gummies', category: 'Supplements', brand: 'Wellbene Global', variant: '30 gummies', status: 'Live', readinessScore: 88, markets: ['ID', 'SG'], linkedEngagements: [] },
+  { id: 'WB-CollagenS', name: 'Collagen Serum', category: 'Beauty', brand: 'Wellbene Global', variant: '30ml', status: 'Access-ready', readinessScore: 76, markets: ['SG', 'PH'], linkedEngagements: [] },
+  { id: 'WB-DermaS', name: 'Derma Shield SPF50', category: 'Beauty', brand: 'Wellbene Global', variant: '50ml', status: 'Live', readinessScore: 94, markets: ['ID', 'SG', 'PH'], linkedEngagements: [] },
+  { id: 'WB-Probiotic', name: 'Probiotic Complex', category: 'Supplements', brand: 'Wellbene Global', variant: '30 capsules', status: 'Strategy-fit', readinessScore: 45, markets: [], linkedEngagements: [] },
+  { id: 'WB-MultiV', name: 'Multivitamin Plus', category: 'Supplements', brand: 'Wellbene Global', variant: '90 tablets', status: 'Live', readinessScore: 90, markets: ['ID', 'SG'], linkedEngagements: ['eng-001'] },
+  { id: 'WB-OmegaD', name: 'Omega-3 Deep Sea', category: 'Supplements', brand: 'Wellbene Global', variant: '60 softgels', status: 'Pending', readinessScore: 68, markets: ['ID'], linkedEngagements: [] },
+  { id: 'WB-ZincB', name: 'Zinc Boost', category: 'Supplements', brand: 'Wellbene Global', variant: '100 tablets', status: 'Live', readinessScore: 85, markets: ['SG', 'PH'], linkedEngagements: [] },
 ];
 
 export const channels: Channel[] = [

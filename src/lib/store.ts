@@ -96,6 +96,8 @@ interface AppState {
   addEngagement: (engagement: Engagement) => void;
   updateEngagement: (id: string, updates: Partial<Engagement>) => void;
   addDecisionLogEntry: (engagementId: string, entry: DecisionLogEntry) => void;
+  linkSKUsToEngagement: (engagementId: string, skuIds: string[]) => void;
+  unlinkSKUFromEngagement: (engagementId: string, skuId: string) => void;
 }
 
 export const useStore = create<AppState>((set) => ({
@@ -198,6 +200,20 @@ export const useStore = create<AppState>((set) => ({
     engagements: state.engagements.map(e => 
       e.id === engagementId 
         ? { ...e, decisionLog: [...e.decisionLog, entry], lastUpdated: new Date().toISOString() }
+        : e
+    )
+  })),
+  linkSKUsToEngagement: (engagementId, skuIds) => set((state) => ({
+    engagements: state.engagements.map(e =>
+      e.id === engagementId
+        ? { ...e, linkedSKUs: [...new Set([...e.linkedSKUs, ...skuIds])], lastUpdated: new Date().toISOString() }
+        : e
+    )
+  })),
+  unlinkSKUFromEngagement: (engagementId, skuId) => set((state) => ({
+    engagements: state.engagements.map(e =>
+      e.id === engagementId
+        ? { ...e, linkedSKUs: e.linkedSKUs.filter(id => id !== skuId), lastUpdated: new Date().toISOString() }
         : e
     )
   })),

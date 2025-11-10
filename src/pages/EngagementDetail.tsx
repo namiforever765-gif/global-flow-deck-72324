@@ -6,8 +6,10 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useStore } from '@/lib/store';
 import { toast } from 'sonner';
-import { ArrowLeft, Lock, CheckCircle2, Clock, Upload, FileText, Sparkles } from 'lucide-react';
+import { ArrowLeft, Lock, CheckCircle2, Clock, Upload, FileText, Sparkles, Plus, ExternalLink } from 'lucide-react';
 import UpgradeModal from '@/components/UpgradeModal';
+import SKUPickerModal from '@/components/SKUPickerModal';
+import { skus } from '@/lib/data';
 
 interface Module {
   name: string;
@@ -36,12 +38,13 @@ const accessModules: Module[] = [
 export default function EngagementDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { engagements, currentUser } = useStore();
+  const { engagements, currentUser, linkSKUsToEngagement, unlinkSKUFromEngagement } = useStore();
   
   const engagement = engagements.find(e => e.id === id);
   const [selectedPhase, setSelectedPhase] = useState<'strategy' | 'access' | 'development' | null>(null);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [upgradeFeature, setUpgradeFeature] = useState('');
+  const [skuPickerOpen, setSKUPickerOpen] = useState(false);
 
   if (!engagement) {
     return (
@@ -77,6 +80,22 @@ export default function EngagementDetail() {
         return <Badge variant="outline" className="text-orange-600">🟠 Add-On Available</Badge>;
     }
   };
+
+  const handleLinkSKUs = (skuIds: string[]) => {
+    if (engagement) {
+      linkSKUsToEngagement(engagement.id, skuIds);
+      toast.success('SKUs linked successfully');
+    }
+  };
+
+  const handleUnlinkSKU = (skuId: string) => {
+    if (engagement) {
+      unlinkSKUFromEngagement(engagement.id, skuId);
+      toast.success('SKU unlinked');
+    }
+  };
+
+  const linkedSKUDetails = engagement?.linkedSKUs.map(skuId => skus.find(s => s.id === skuId)).filter(Boolean) || [];
 
   // Phase Dashboard Views
   const renderStrategyDashboard = () => (
@@ -365,6 +384,80 @@ export default function EngagementDetail() {
         </div>
       </div>
 
+      {/* Linked SKUs Section */}
+      <Card className="mb-6 p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold">Associated SKUs</h2>
+          <Button variant="outline" size="sm" onClick={() => setSKUPickerOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Link More SKUs
+          </Button>
+        </div>
+
+        {linkedSKUDetails.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="border-b">
+                <tr>
+                  <th className="text-left py-2 px-3 text-sm font-medium">SKU</th>
+                  <th className="text-left py-2 px-3 text-sm font-medium">Product Name</th>
+                  <th className="text-left py-2 px-3 text-sm font-medium">Market</th>
+                  <th className="text-left py-2 px-3 text-sm font-medium">Category</th>
+                  <th className="text-left py-2 px-3 text-sm font-medium">Readiness</th>
+                  <th className="text-left py-2 px-3 text-sm font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {linkedSKUDetails.map((sku: any) => (
+                  <tr key={sku.id} className="hover:bg-muted/30">
+                    <td className="py-3 px-3 font-medium text-sm">{sku.id}</td>
+                    <td className="py-3 px-3 text-sm">{sku.name}</td>
+                    <td className="py-3 px-3">
+                      <div className="flex gap-1 flex-wrap">
+                        {sku.markets.map((m: string) => (
+                          <Badge key={m} variant="secondary" className="text-xs">{m}</Badge>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3 text-sm">{sku.category}</td>
+                    <td className="py-3 px-3">
+                      <Badge variant="outline">{sku.status}</Badge>
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="flex gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => navigate('/products')}
+                        >
+                          <ExternalLink className="h-3 w-3 mr-1" />
+                          View
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleUnlinkSKU(sku.id)}
+                        >
+                          Unlink
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="text-center py-8 text-muted-foreground">
+            <p className="mb-4">No SKUs linked to this engagement yet</p>
+            <Button variant="outline" onClick={() => setSKUPickerOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Link SKUs
+            </Button>
+          </div>
+        )}
+      </Card>
+
       {/* Phase Cards */}
       <div className="grid md:grid-cols-3 gap-6">
         {/* Strategy Card */}
@@ -454,6 +547,13 @@ export default function EngagementDetail() {
         open={upgradeModalOpen}
         onOpenChange={setUpgradeModalOpen}
         featureName={upgradeFeature}
+      />
+
+      <SKUPickerModal
+        open={skuPickerOpen}
+        onOpenChange={setSKUPickerOpen}
+        selectedSKUs={engagement?.linkedSKUs || []}
+        onConfirm={handleLinkSKUs}
       />
     </div>
   );

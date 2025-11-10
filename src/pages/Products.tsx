@@ -1,36 +1,57 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { skus } from '@/lib/data';
-import { LayoutGrid, List, FileText, ChevronRight, Image, CheckCircle2, Upload } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { skus as initialSKUs } from '@/lib/data';
+import { LayoutGrid, List, Upload, Plus, Search, ChevronRight } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import BulkUploadModal from '@/components/BulkUploadModal';
+import AddSKUModal from '@/components/AddSKUModal';
+import AddMultipleSKUsModal from '@/components/AddMultipleSKUsModal';
+import { toast } from 'sonner';
 
 export default function Products() {
-  const { currentUser } = useStore();
-  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
+  const navigate = useNavigate();
+  const { currentUser, engagements } = useStore();
+  const [skus, setSKUs] = useState(initialSKUs);
+  const [viewMode, setViewMode] = useState<'list' | 'card'>('list');
   const [filter, setFilter] = useState<string>('All');
-  const [scopeFilter, setScopeFilter] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [addSKUModalOpen, setAddSKUModalOpen] = useState(false);
+  const [addMultipleModalOpen, setAddMultipleModalOpen] = useState(false);
 
-  const filteredSKUs = filter === 'All' ? skus : skus.filter(s => s.status === filter);
+  const filteredSKUs = skus.filter(sku => {
+    const matchesFilter = filter === 'All' || sku.status === filter;
+    const matchesSearch = !searchQuery || 
+      sku.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      sku.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      sku.category.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesFilter && matchesSearch;
+  });
 
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'Live': return 'bg-green-500';
-      case 'Development': return 'bg-blue-500';
       case 'Access-ready': return 'bg-yellow-500';
       case 'Strategy-fit': return 'bg-gray-400';
+      case 'Pending': return 'bg-blue-500';
       default: return 'bg-gray-500';
     }
   };
 
-  // Group by status for Kanban
-  const kanbanGroups = {
-    'Strategy-fit': filteredSKUs.filter(s => s.status === 'Strategy-fit'),
-    'Access-ready': filteredSKUs.filter(s => s.status === 'Access-ready'),
-    'Live': filteredSKUs.filter(s => s.status === 'Live'),
+  const getEngagementInfo = (skuId: string) => {
+    return engagements.filter(eng => eng.linkedSKUs.includes(skuId));
+  };
+
+  const handleAddSKU = (newSKU: any) => {
+    setSKUs([...skus, newSKU]);
+  };
+
+  const handleAddMultipleSKUs = (newSKUs: any[]) => {
+    setSKUs([...skus, ...newSKUs]);
   };
 
   return (
@@ -42,142 +63,186 @@ export default function Products() {
             <p className="text-sm text-muted-foreground">Centralized SKU Management & Readiness</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setUploadModalOpen(true)}
-            >
+            <Button variant="outline" onClick={() => setAddSKUModalOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add SKU
+            </Button>
+            <Button variant="outline" onClick={() => setAddMultipleModalOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Multiple SKUs
+            </Button>
+            <Button variant="outline" onClick={() => setUploadModalOpen(true)}>
               <Upload className="h-4 w-4 mr-2" />
-              Upload via CSV
+              Bulk Upload CSV
             </Button>
-            <Button
-              variant={viewMode === 'list' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setViewMode('list')}
-            >
-              <List className="h-4 w-4 mr-2" />
-              List
-            </Button>
-            <Button
-              variant={viewMode === 'kanban' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setViewMode('kanban')}
-            >
-              <LayoutGrid className="h-4 w-4 mr-2" />
-              Kanban
-            </Button>
+            <div className="border-l pl-2 ml-2 flex gap-1">
+              <Button
+                variant={viewMode === 'card' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setViewMode('card')}
+              >
+                <LayoutGrid className="h-4 w-4 mr-2" />
+                Card
+              </Button>
+              <Button
+                variant={viewMode === 'list' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setViewMode('list')}
+              >
+                <List className="h-4 w-4 mr-2" />
+                List
+              </Button>
+            </div>
           </div>
         </div>
 
-        <div className="flex gap-4 mb-6">
-          <div>
-            <div className="text-xs font-semibold text-muted-foreground uppercase mb-2">Status</div>
-            <div className="flex gap-2">
-              {['All', 'Live', 'Access-ready', 'Strategy-fit'].map((f) => (
-                <Button
-                  key={f}
-                  size="sm"
-                  variant={filter === f ? 'default' : 'outline'}
-                  onClick={() => setFilter(f)}
-                >
-                  {f}
-                </Button>
-              ))}
-            </div>
+        <div className="flex items-center gap-4 mb-6">
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search SKUs by ID, name, or category..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+            />
           </div>
-          <div>
-            <div className="text-xs font-semibold text-muted-foreground uppercase mb-2">Scope</div>
-            <div className="flex gap-2">
-              {['All', 'Regulatory', 'Marketing', 'Market Access'].map((f) => (
-                <Button
-                  key={f}
-                  size="sm"
-                  variant={scopeFilter === f ? 'default' : 'outline'}
-                  onClick={() => setScopeFilter(f)}
-                >
-                  {f}
-                </Button>
-              ))}
-            </div>
+          <div className="flex gap-2">
+            {['All', 'Live', 'Access-ready', 'Strategy-fit', 'Pending'].map((f) => (
+              <Button
+                key={f}
+                size="sm"
+                variant={filter === f ? 'default' : 'outline'}
+                onClick={() => setFilter(f)}
+              >
+                {f}
+              </Button>
+            ))}
           </div>
         </div>
       </div>
 
-      {viewMode === 'list' ? (
+      {viewMode === 'card' ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredSKUs.map((sku) => (
-            <Card key={sku.id} className="p-6 hover:shadow-md transition-all duration-150">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full ${getStatusColor(sku.status)}`} />
-                  <span className="text-xs text-muted-foreground">{sku.status}</span>
+          {filteredSKUs.map((sku) => {
+            const linkedEngs = getEngagementInfo(sku.id);
+            return (
+              <Card key={sku.id} className="p-6 hover:shadow-md transition-all duration-150">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${getStatusColor(sku.status)}`} />
+                    <span className="text-xs text-muted-foreground">{sku.status}</span>
+                  </div>
+                  <div className="text-xs font-semibold text-primary">{sku.readinessScore}/100</div>
                 </div>
-                <div className="text-xs font-semibold text-primary">{sku.readinessScore}/100</div>
-              </div>
 
-              <div className="mb-4">
-                <div className="font-medium mb-1">{sku.name}</div>
-                <div className="text-xs text-muted-foreground">{sku.id} · {sku.category}</div>
-              </div>
+                <div className="mb-4">
+                  <div className="font-medium mb-1">{sku.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {sku.id} {sku.variant && `• ${sku.variant}`}
+                  </div>
+                  <div className="text-xs text-muted-foreground">{sku.category}</div>
+                </div>
 
-              <div className="flex flex-wrap gap-1 mb-4">
-                {sku.markets.length > 0 ? (
-                  sku.markets.map((market) => (
-                    <Badge key={market} variant="secondary" className="text-xs">
-                      {market}
-                    </Badge>
-                  ))
-                ) : (
-                  <span className="text-xs text-muted-foreground">No markets</span>
+                <div className="flex flex-wrap gap-1 mb-4">
+                  {sku.markets.length > 0 ? (
+                    sku.markets.map((market) => (
+                      <Badge key={market} variant="secondary" className="text-xs">
+                        {market}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="text-xs text-muted-foreground">No markets</span>
+                  )}
+                </div>
+
+                {linkedEngs.length > 0 && (
+                  <div className="mt-4 pt-4 border-t">
+                    <div className="text-xs text-muted-foreground mb-2">Linked Engagements</div>
+                    <div className="flex flex-wrap gap-1">
+                      {linkedEngs.map(eng => (
+                        <Badge
+                          key={eng.id}
+                          variant="outline"
+                          className="cursor-pointer hover:bg-primary/10"
+                          onClick={() => navigate(`/engagement/${eng.id}`)}
+                        >
+                          {eng.id}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
                 )}
-              </div>
-
-              <div className="flex gap-2 text-xs">
-                <Button size="sm" variant="ghost" className="flex-1">
-                  <FileText className="h-3 w-3 mr-1" />
-                  Details
-                </Button>
-                <Button size="sm" variant="ghost">
-                  <ChevronRight className="h-3 w-3" />
-                </Button>
-              </div>
-
-              <div className="mt-4 pt-4 border-t border-border flex gap-3 text-xs text-muted-foreground">
-                <div className="flex items-center gap-1">
-                  <Image className="h-3 w-3" />
-                  <span>Assets</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <CheckCircle2 className="h-3 w-3" />
-                  <span>Compliance</span>
-                </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       ) : (
-        <div className="grid grid-cols-4 gap-4">
-          {Object.entries(kanbanGroups).map(([stage, items]) => (
-            <div key={stage}>
-              <div className="mb-4">
-                <div className="text-sm font-semibold mb-1">{stage}</div>
-                <div className="text-xs text-muted-foreground">{items.length} SKUs</div>
-              </div>
-              <div className="space-y-3">
-                {items.map((sku) => (
-                  <Card key={sku.id} className="p-4 hover:shadow-md transition-all duration-150">
-                    <div className="font-medium text-sm mb-2">{sku.name}</div>
-                    <div className="text-xs text-muted-foreground mb-3">{sku.id}</div>
-                    <div className="flex items-center justify-between text-xs">
-                      <Badge variant="secondary" className="text-xs">
-                        {sku.category}
-                      </Badge>
-                      <span className="text-primary font-semibold">{sku.readinessScore}/100</span>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          ))}
+        <div className="bg-card rounded-lg border">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="border-b">
+                <tr>
+                  <th className="text-left p-4 text-sm font-medium">SKU ID</th>
+                  <th className="text-left p-4 text-sm font-medium">Product Name</th>
+                  <th className="text-left p-4 text-sm font-medium">Market(s)</th>
+                  <th className="text-left p-4 text-sm font-medium">Variant</th>
+                  <th className="text-left p-4 text-sm font-medium">Category</th>
+                  <th className="text-left p-4 text-sm font-medium">Status</th>
+                  <th className="text-left p-4 text-sm font-medium">Linked Engagements</th>
+                  <th className="text-left p-4 text-sm font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {filteredSKUs.map((sku) => {
+                  const linkedEngs = getEngagementInfo(sku.id);
+                  return (
+                    <tr key={sku.id} className="hover:bg-muted/30 transition-colors">
+                      <td className="p-4 font-medium text-sm">{sku.id}</td>
+                      <td className="p-4 text-sm">{sku.name}</td>
+                      <td className="p-4">
+                        <div className="flex gap-1 flex-wrap">
+                          {sku.markets.map(m => (
+                            <Badge key={m} variant="secondary" className="text-xs">
+                              {m}
+                            </Badge>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="p-4 text-sm text-muted-foreground">{sku.variant || '—'}</td>
+                      <td className="p-4 text-sm">{sku.category}</td>
+                      <td className="p-4">
+                        <Badge variant="outline">{sku.status}</Badge>
+                      </td>
+                      <td className="p-4">
+                        {linkedEngs.length > 0 ? (
+                          <div className="flex gap-1 flex-wrap">
+                            {linkedEngs.map(eng => (
+                              <Badge
+                                key={eng.id}
+                                variant="outline"
+                                className="cursor-pointer hover:bg-primary/10 text-xs"
+                                onClick={() => navigate(`/engagement/${eng.id}`)}
+                                title={`${eng.title} (${eng.currentStage})`}
+                              >
+                                {eng.id}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">None</span>
+                        )}
+                      </td>
+                      <td className="p-4">
+                        <Button size="sm" variant="ghost">
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -188,6 +253,8 @@ export default function Products() {
       )}
 
       <BulkUploadModal open={uploadModalOpen} onOpenChange={setUploadModalOpen} />
+      <AddSKUModal open={addSKUModalOpen} onOpenChange={setAddSKUModalOpen} onAdd={handleAddSKU} />
+      <AddMultipleSKUsModal open={addMultipleModalOpen} onOpenChange={setAddMultipleModalOpen} onAdd={handleAddMultipleSKUs} />
     </div>
   );
 }

@@ -4,8 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
 import { useStore, Engagement, ServiceComponent } from '@/lib/store';
 import { toast } from 'sonner';
+import SKUPickerModal from './SKUPickerModal';
+import { skus } from '@/lib/data';
 
 interface CreateEngagementModalProps {
   open: boolean;
@@ -29,6 +32,9 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
     { id: 'renewals', name: 'Renewals', enabled: false },
     { id: 'docs', name: 'Documentation Maintenance', enabled: false },
   ]);
+
+  const [selectedSKUs, setSelectedSKUs] = useState<string[]>([]);
+  const [skuPickerOpen, setSKUPickerOpen] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +64,7 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
       strategyFiles: [],
       accessWorkplan: '',
       developmentNotes: '',
-      linkedSKUs: [],
+      linkedSKUs: selectedSKUs,
       decisionLog: [
         {
           id: `dec-${Date.now()}`,
@@ -87,6 +93,15 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
       targetCompletion: '',
     });
     setServiceComponents(serviceComponents.map(c => ({ ...c, enabled: false })));
+    setSelectedSKUs([]);
+  };
+
+  const handleConfirmSKUs = (skuIds: string[]) => {
+    setSelectedSKUs(skuIds);
+  };
+
+  const removeSKU = (skuId: string) => {
+    setSelectedSKUs(selectedSKUs.filter(id => id !== skuId));
   };
 
   return (
@@ -179,6 +194,30 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
             ))}
           </div>
 
+          <div className="space-y-3">
+            <Label>Linked SKUs (Optional)</Label>
+            <div className="flex flex-wrap gap-2 mb-2">
+              {selectedSKUs.map(skuId => {
+                const sku = skus.find(s => s.id === skuId);
+                return sku ? (
+                  <Badge key={skuId} variant="secondary" className="cursor-pointer">
+                    {sku.id} - {sku.name}
+                    <button
+                      type="button"
+                      onClick={() => removeSKU(skuId)}
+                      className="ml-2 text-muted-foreground hover:text-foreground"
+                    >
+                      ×
+                    </button>
+                  </Badge>
+                ) : null;
+              })}
+            </div>
+            <Button type="button" variant="outline" onClick={() => setSKUPickerOpen(true)}>
+              {selectedSKUs.length > 0 ? 'Edit Linked SKUs' : 'Link SKUs'}
+            </Button>
+          </div>
+
           <div className="flex justify-end gap-2 pt-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
@@ -187,6 +226,13 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
           </div>
         </form>
       </DialogContent>
+
+      <SKUPickerModal
+        open={skuPickerOpen}
+        onOpenChange={setSKUPickerOpen}
+        selectedSKUs={selectedSKUs}
+        onConfirm={handleConfirmSKUs}
+      />
     </Dialog>
   );
 }

@@ -5,7 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import Home from "./pages/Home";
-import Portfolio from "./pages/Portfolio";
+import Products from "./pages/Products";
+import Orders from "./pages/Orders";
+import OrderDetail from "./pages/OrderDetail";
 import Pricing from "./pages/Pricing";
 import Channels from "./pages/Channels";
 import MarketSetup from "./pages/MarketSetup";
@@ -34,7 +36,10 @@ const App = () => (
             <Route path="/" element={<Home />} />
             <Route path="/engagements" element={<Engagements />} />
             <Route path="/engagement/:id" element={<EngagementDetail />} />
-            <Route path="/portfolio" element={<Portfolio />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/portfolio" element={<Products />} />
+            <Route path="/orders" element={<Orders />} />
+            <Route path="/order/:id" element={<OrderDetail />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/channels" element={<Channels />} />
             <Route path="/finance" element={<Finance />} />

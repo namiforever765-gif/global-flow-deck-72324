@@ -1,60 +1,32 @@
 import { Link } from 'react-router-dom';
-import { ChevronDown, Home, Briefcase, Package, MessageSquare, BarChart3, Menu, User, ChevronRight } from 'lucide-react';
+import { ChevronDown, Home, Package, DollarSign, Compass, FileText, MessageSquare, BarChart3, Menu, User, ChevronRight, TrendingUp, CreditCard, Globe, Megaphone, Wrench, Network } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { NavLink } from '@/components/NavLink';
 import { useStore, brands, markets, mockUsers } from '@/lib/store';
 import { useState } from 'react';
-const primaryNavItems = [{
-  path: '/',
-  label: 'Home',
-  icon: Home
-}, {
-  path: '/engagements',
-  label: 'Engagements',
-  icon: Briefcase
-}, {
-  path: '/portfolio',
-  label: 'Portfolio',
-  icon: Package
-}, {
-  path: '/chat',
-  label: 'Chats & Collaboration',
-  icon: MessageSquare
-}, {
-  path: '/reports',
-  label: 'Reports',
-  icon: BarChart3
-}];
-const secondaryNavItems = [{
-  path: '/pricing',
-  label: 'Pricing'
-}, {
-  path: '/channels',
-  label: 'Channels'
-}, {
-  path: '/finance',
-  label: 'Finance'
-}, {
-  path: '/market-setup',
-  label: 'Market Setup'
-}, {
-  path: '/inventory',
-  label: 'Inventory'
-}, {
-  path: '/marketing',
-  label: 'Marketing Console'
-}, {
-  path: '/insights',
-  label: 'Insights & Signals'
-}, {
-  path: '/tools',
-  label: 'Tools'
-}, {
-  path: '/network',
-  label: 'Network Directory'
-}];
+
+const primaryNavItems = [
+  { path: '/', label: 'Home', icon: Home },
+  { path: '/products', label: 'Products', icon: Package },
+  { path: '/pricing', label: 'Pricing', icon: DollarSign },
+  { path: '/engagements', label: 'Engagements', icon: Compass },
+  { path: '/orders', label: 'Orders', icon: FileText },
+];
+
+const secondaryNavItems = [
+  { path: '/chat', label: 'Chats & Collaboration' },
+  { path: '/reports', label: 'Reports' },
+  { path: '/channels', label: 'Channels' },
+  { path: '/finance', label: 'Finance' },
+  { path: '/market-setup', label: 'Market Setup' },
+  { path: '/inventory', label: 'Inventory' },
+  { path: '/marketing', label: 'Marketing Console' },
+  { path: '/insights', label: 'Insights & Signals' },
+  { path: '/tools', label: 'Tools' },
+  { path: '/network', label: 'Network Directory' },
+];
 interface LayoutProps {
   children: React.ReactNode;
 }

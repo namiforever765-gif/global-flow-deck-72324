@@ -6,10 +6,14 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useStore } from '@/lib/store';
 import { toast } from 'sonner';
-import { ArrowLeft, Lock, CheckCircle2, Clock, Upload, FileText, Sparkles, Plus, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Lock, CheckCircle2, Clock, Upload, FileText, Sparkles, Plus, ExternalLink, FolderOpen, Building2 } from 'lucide-react';
 import UpgradeModal from '@/components/UpgradeModal';
 import SKUPickerModal from '@/components/SKUPickerModal';
 import { skus } from '@/lib/data';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface Module {
   name: string;
@@ -45,6 +49,18 @@ export default function EngagementDetail() {
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [upgradeFeature, setUpgradeFeature] = useState('');
   const [skuPickerOpen, setSKUPickerOpen] = useState(false);
+  
+  // Entity Configuration state
+  const [mahEntity, setMahEntity] = useState<'sgv' | 'client' | '3p'>('sgv');
+  const [iorEntity, setIorEntity] = useState<'sgv' | 'client' | '3p'>('sgv');
+  const [warehouse, setWarehouse] = useState<'sgv' | 'client' | '3p'>('sgv');
+  const [distributor, setDistributor] = useState<'sgv' | 'client' | '3p'>('client');
+  const [partnerLiaison, setPartnerLiaison] = useState<'sgv' | 'client' | '3p'>('sgv');
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [currentUploadEntity, setCurrentUploadEntity] = useState('');
+  const [entityConfigStatus, setEntityConfigStatus] = useState<'draft' | 'pending' | 'approved'>('draft');
+  const [documentModalOpen, setDocumentModalOpen] = useState(false);
+  const [selectedFolder, setSelectedFolder] = useState('');
 
   if (!engagement) {
     return (
@@ -209,6 +225,85 @@ export default function EngagementDetail() {
     </div>
   );
 
+  const handleEntityUpload = (entityName: string) => {
+    setCurrentUploadEntity(entityName);
+    setUploadModalOpen(true);
+  };
+
+  const handleUploadComplete = () => {
+    setUploadModalOpen(false);
+    toast.success(`Documents uploaded for ${currentUploadEntity}`);
+  };
+
+  const handleSubmitForReview = () => {
+    setEntityConfigStatus('pending');
+    toast.success('Entity configuration submitted for SGV review');
+  };
+
+  const openDocumentFolder = (folderName: string) => {
+    setSelectedFolder(folderName);
+    setDocumentModalOpen(true);
+  };
+
+  const renderEntityRow = (
+    label: string,
+    description: string,
+    value: 'sgv' | 'client' | '3p',
+    onChange: (value: 'sgv' | 'client' | '3p') => void,
+    entityKey: string
+  ) => (
+    <div className="border border-border rounded-lg p-4">
+      <div className="flex items-start justify-between mb-3">
+        <div className="flex-1">
+          <div className="font-medium mb-1">{label}</div>
+          <div className="text-sm text-muted-foreground">{description}</div>
+        </div>
+      </div>
+      <RadioGroup value={value} onValueChange={onChange} className="flex gap-4">
+        <div className="flex items-center space-x-2">
+          <RadioGroupItem value="sgv" id={`${entityKey}-sgv`} />
+          <Label htmlFor={`${entityKey}-sgv`}>SGV</Label>
+        </div>
+        <div className="flex items-center space-x-2">
+          <RadioGroupItem value="client" id={`${entityKey}-client`} />
+          <Label htmlFor={`${entityKey}-client`}>Client</Label>
+        </div>
+        <div className="flex items-center space-x-2">
+          <RadioGroupItem value="3p" id={`${entityKey}-3p`} />
+          <Label htmlFor={`${entityKey}-3p`}>3rd Party</Label>
+        </div>
+      </RadioGroup>
+      
+      {value === 'client' && (
+        <div className="mt-3 pt-3 border-t">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleEntityUpload(label)}
+          >
+            <Upload className="h-4 w-4 mr-2" />
+            Upload Client Entity Documentation
+          </Button>
+        </div>
+      )}
+      
+      {(value === 'sgv' || value === '3p') && (
+        <div className="mt-3 pt-3 border-t">
+          <p className="text-xs text-muted-foreground italic">
+            This entity will be assigned and approved by Scale Global.
+          </p>
+          {entityConfigStatus === 'approved' && (
+            <div className="mt-2 p-2 bg-muted/50 rounded text-xs space-y-1">
+              <div><strong>Assigned Entity:</strong> Gulf Trade Partners LLC</div>
+              <div><strong>Market:</strong> Indonesia</div>
+              <div><strong>Status:</strong> <Badge variant="outline" className="text-green-600">Approved</Badge></div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
   const renderAccessDashboard = () => (
     <div className="grid lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 space-y-4">
@@ -223,29 +318,157 @@ export default function EngagementDetail() {
           </Button>
         </div>
 
+        {/* Entity Configuration Section */}
+        <Card className="p-6">
+          <div className="mb-4">
+            <h2 className="text-xl font-semibold mb-1">Entity Configuration</h2>
+            <p className="text-sm text-muted-foreground">Ownership and coordination setup for regulatory and commercial entities</p>
+          </div>
+          
+          <div className="space-y-3 mb-4">
+            {renderEntityRow(
+              'MAH Entity',
+              'Marketing Authorization Holder responsible for regulatory registration.',
+              mahEntity,
+              setMahEntity,
+              'mah'
+            )}
+            
+            {renderEntityRow(
+              'IOR Entity',
+              'Importer of Record responsible for customs documentation.',
+              iorEntity,
+              setIorEntity,
+              'ior'
+            )}
+            
+            {renderEntityRow(
+              'Warehouse',
+              'Storage facility for product intake and distribution.',
+              warehouse,
+              setWarehouse,
+              'warehouse'
+            )}
+            
+            {renderEntityRow(
+              'Distributor',
+              'Partner handling market distribution.',
+              distributor,
+              setDistributor,
+              'distributor'
+            )}
+            
+            {renderEntityRow(
+              'Partner Liaison',
+              'Coordination contact between partners and SGV.',
+              partnerLiaison,
+              setPartnerLiaison,
+              'liaison'
+            )}
+          </div>
+
+          <div className="pt-4 border-t flex justify-end">
+            <Button onClick={handleSubmitForReview} disabled={entityConfigStatus === 'pending'}>
+              {entityConfigStatus === 'pending' ? (
+                <>
+                  <Clock className="h-4 w-4 mr-2" />
+                  Pending SGV Review
+                </>
+              ) : (
+                'Submit for Review'
+              )}
+            </Button>
+          </div>
+        </Card>
+
+        {/* Engagement Documents Section */}
+        <Card className="p-6">
+          <h2 className="text-lg font-semibold mb-4">Engagement Documents</h2>
+          <div className="grid md:grid-cols-2 gap-3">
+            <button
+              onClick={() => openDocumentFolder('Compliance')}
+              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
+            >
+              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+              <div className="flex-1">
+                <div className="font-medium mb-1">Compliance</div>
+                <div className="text-xs text-muted-foreground mb-2">All MAH and regulatory files</div>
+                <Badge variant="secondary" className="text-xs">2 files</Badge>
+              </div>
+            </button>
+
+            <button
+              onClick={() => openDocumentFolder('Import Logs')}
+              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
+            >
+              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+              <div className="flex-1">
+                <div className="font-medium mb-1">Import Logs</div>
+                <div className="text-xs text-muted-foreground mb-2">Import/export and customs-related documents</div>
+                <Badge variant="secondary" className="text-xs">3 files</Badge>
+              </div>
+            </button>
+
+            <button
+              onClick={() => openDocumentFolder('Warehouse')}
+              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
+            >
+              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+              <div className="flex-1">
+                <div className="font-medium mb-1">Warehouse</div>
+                <div className="text-xs text-muted-foreground mb-2">Proof of stock, delivery notes, inspection certificates</div>
+                <Badge variant="secondary" className="text-xs">5 files</Badge>
+              </div>
+            </button>
+
+            <button
+              onClick={() => openDocumentFolder('Partner Docs')}
+              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
+            >
+              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+              <div className="flex-1">
+                <div className="font-medium mb-1">Partner Docs</div>
+                <div className="text-xs text-muted-foreground mb-2">Distributor contracts, partnership confirmations</div>
+                <Badge variant="secondary" className="text-xs">4 files</Badge>
+              </div>
+            </button>
+          </div>
+        </Card>
+
+        {/* Access Modules */}
         <Card className="p-6">
           <h2 className="text-xl font-semibold mb-6">Access Phase Dashboard</h2>
           <div className="space-y-3">
             {accessModules.map((module, index) => (
-              <div
-                key={index}
-                className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors"
-              >
-                <div className="flex-1">
-                  <div className="font-medium mb-1">{module.name}</div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="secondary" className="text-xs">{module.tier}</Badge>
-                    {getStatusBadge(module.status)}
+              <Tooltip key={index} delayDuration={400}>
+                <TooltipTrigger asChild>
+                  <div
+                    className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors"
+                  >
+                    <div className="flex-1">
+                      <div className="font-medium mb-1">{module.name}</div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary" className="text-xs">{module.tier}</Badge>
+                        {getStatusBadge(module.status)}
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant={module.status === 'Complete' ? 'outline' : module.status === 'Locked' ? 'outline' : 'default'}
+                      onClick={() => handleModuleCTA(module)}
+                    >
+                      {module.cta}
+                    </Button>
                   </div>
-                </div>
-                <Button
-                  size="sm"
-                  variant={module.status === 'Complete' ? 'outline' : module.status === 'Locked' ? 'outline' : 'default'}
-                  onClick={() => handleModuleCTA(module)}
-                >
-                  {module.cta}
-                </Button>
-              </div>
+                </TooltipTrigger>
+                {module.status === 'Locked' && (
+                  <TooltipContent side="top" className="max-w-xs">
+                    <p className="text-xs">
+                      This module requires an Advance plan. Upgrade to unlock advanced market entry tools and automation.
+                    </p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
             ))}
           </div>
         </Card>
@@ -555,6 +778,84 @@ export default function EngagementDetail() {
         selectedSKUs={engagement?.linkedSKUs || []}
         onConfirm={handleLinkSKUs}
       />
+
+      {/* Entity Upload Modal */}
+      <Dialog open={uploadModalOpen} onOpenChange={setUploadModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Upload Client Entity Documentation</DialogTitle>
+            <DialogDescription>
+              Upload relevant documentation for {currentUploadEntity}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-6">
+            <div className="border-2 border-dashed border-border rounded-lg p-8 text-center">
+              <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground mb-2">
+                Drag and drop files here, or click to browse
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Accepted formats: PDF, DOC, DOCX, JPG, PNG
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUploadModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleUploadComplete}>
+              Upload Documents
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Document Folder Modal */}
+      <Dialog open={documentModalOpen} onOpenChange={setDocumentModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{selectedFolder}</DialogTitle>
+            <DialogDescription>
+              View and manage documents in this folder
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-muted/30">
+                <div className="flex items-center gap-3">
+                  <FileText className="h-5 w-5 text-muted-foreground" />
+                  <div>
+                    <div className="font-medium text-sm">Registration_Certificate.pdf</div>
+                    <div className="text-xs text-muted-foreground">Uploaded 2 days ago</div>
+                  </div>
+                </div>
+                <Button variant="ghost" size="sm">
+                  View
+                </Button>
+              </div>
+              <div className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-muted/30">
+                <div className="flex items-center gap-3">
+                  <FileText className="h-5 w-5 text-muted-foreground" />
+                  <div>
+                    <div className="font-medium text-sm">License_Approval.pdf</div>
+                    <div className="text-xs text-muted-foreground">Uploaded 5 days ago</div>
+                  </div>
+                </div>
+                <Button variant="ghost" size="sm">
+                  View
+                </Button>
+              </div>
+            </div>
+            
+            <div className="mt-4 pt-4 border-t">
+              <Button variant="outline" className="w-full">
+                <Upload className="h-4 w-4 mr-2" />
+                Upload New Document
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

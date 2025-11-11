@@ -3,12 +3,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useStore, Engagement, ServiceComponent } from '@/lib/store';
 import { toast } from 'sonner';
 import SKUPickerModal from './SKUPickerModal';
+import AddNewSKUModal from './AddNewSKUModal';
 import { skus } from '@/lib/data';
+import { CheckCircle2 } from 'lucide-react';
 
 interface CreateEngagementModalProps {
   open: boolean;
@@ -23,23 +26,22 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
     category: 'Wellness',
     clientName: '',
     startDate: new Date().toISOString().split('T')[0],
-    targetCompletion: '',
   });
 
   const [serviceComponents, setServiceComponents] = useState<ServiceComponent[]>([
     { id: 'reg', name: 'Regulatory & Compliance Management', enabled: false },
-    { id: 'pms', name: 'PMS', enabled: false },
-    { id: 'renewals', name: 'Renewals', enabled: false },
-    { id: 'docs', name: 'Documentation Maintenance', enabled: false },
+    { id: 'import', name: 'Import & Commercial Coordination', enabled: false },
+    { id: 'fulfillment', name: 'Fulfilment & Logistics', enabled: false },
   ]);
 
   const [selectedSKUs, setSelectedSKUs] = useState<string[]>([]);
   const [skuPickerOpen, setSKUPickerOpen] = useState(false);
+  const [addNewSKUOpen, setAddNewSKUOpen] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.title || !formData.clientName || !formData.targetCompletion) {
+    if (!formData.title || !formData.clientName) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -58,7 +60,7 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
       clientName: formData.clientName,
       serviceComponents: serviceComponents,
       startDate: formData.startDate,
-      targetCompletion: formData.targetCompletion,
+      targetCompletion: '',
       lastUpdated: new Date().toISOString(),
       strategyNotes: '',
       strategyFiles: [],
@@ -90,7 +92,6 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
       category: 'Wellness',
       clientName: '',
       startDate: new Date().toISOString().split('T')[0],
-      targetCompletion: '',
     });
     setServiceComponents(serviceComponents.map(c => ({ ...c, enabled: false })));
     setSelectedSKUs([]);
@@ -103,6 +104,28 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
   const removeSKU = (skuId: string) => {
     setSelectedSKUs(selectedSKUs.filter(id => id !== skuId));
   };
+
+  const handleNewSKUCreated = (skuId: string) => {
+    setSelectedSKUs([...selectedSKUs, skuId]);
+  };
+
+  const serviceCardData = [
+    {
+      id: 'reg',
+      title: 'Regulatory & Compliance Management',
+      description: 'MAH setup, product registration (BPOM, HSA, FDA), label review, and ongoing compliance monitoring.'
+    },
+    {
+      id: 'import',
+      title: 'Import & Commercial Coordination',
+      description: 'IOR setup, customs documentation, duty/tax optimization, trade term negotiation, and partner onboarding.'
+    },
+    {
+      id: 'fulfillment',
+      title: 'Fulfilment & Logistics',
+      description: 'Warehousing, inventory management, order fulfillment, last-mile delivery, and returns processing.'
+    }
+  ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -151,7 +174,7 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
               />
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2 md:col-span-2">
               <Label htmlFor="startDate">Start Date</Label>
               <Input
                 id="startDate"
@@ -160,38 +183,56 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
                 onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
               />
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="targetCompletion">Target Completion *</Label>
-              <Input
-                id="targetCompletion"
-                type="date"
-                value={formData.targetCompletion}
-                onChange={(e) => setFormData({ ...formData, targetCompletion: e.target.value })}
-              />
-            </div>
           </div>
 
           <div className="space-y-3">
-            <Label>Service Components</Label>
-            {serviceComponents.map((component) => (
-              <div key={component.id} className="flex items-center space-x-2">
-                <Checkbox
-                  id={`new-${component.id}`}
-                  checked={component.enabled}
-                  onCheckedChange={(checked) => {
-                    setServiceComponents(
-                      serviceComponents.map(c =>
-                        c.id === component.id ? { ...c, enabled: checked as boolean } : c
-                      )
-                    );
-                  }}
-                />
-                <Label htmlFor={`new-${component.id}`} className="text-sm font-normal">
-                  {component.name}
-                </Label>
-              </div>
-            ))}
+            <Label className="text-base">Service Components</Label>
+            <div className="grid gap-3">
+              {serviceCardData.map((service) => {
+                const component = serviceComponents.find(c => c.id === service.id);
+                const isSelected = component?.enabled || false;
+                
+                return (
+                  <Tooltip key={service.id} delayDuration={400}>
+                    <TooltipTrigger asChild>
+                      <Card
+                        className={`p-4 cursor-pointer transition-all duration-150 ${
+                          isSelected 
+                            ? 'border-2 border-primary bg-primary/5' 
+                            : 'border-2 border-border hover:border-primary/50'
+                        }`}
+                        onClick={() => {
+                          setServiceComponents(
+                            serviceComponents.map(c =>
+                              c.id === service.id ? { ...c, enabled: !c.enabled } : c
+                            )
+                          );
+                        }}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className={`mt-0.5 flex-shrink-0 h-5 w-5 rounded-full border-2 flex items-center justify-center ${
+                            isSelected ? 'border-primary bg-primary' : 'border-muted-foreground'
+                          }`}>
+                            {isSelected && <CheckCircle2 className="h-3 w-3 text-primary-foreground" />}
+                          </div>
+                          <div className="flex-1">
+                            <div className="font-semibold text-sm mb-1">{service.title}</div>
+                            {isSelected && (
+                              <div className="text-xs text-muted-foreground">
+                                {service.description}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </Card>
+                    </TooltipTrigger>
+                    <TooltipContent side="right" className="max-w-xs">
+                      <p className="text-xs">{service.description}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                );
+              })}
+            </div>
           </div>
 
           <div className="space-y-3">
@@ -213,9 +254,14 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
                 ) : null;
               })}
             </div>
-            <Button type="button" variant="outline" onClick={() => setSKUPickerOpen(true)}>
-              {selectedSKUs.length > 0 ? 'Edit Linked SKUs' : 'Link SKUs'}
-            </Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setSKUPickerOpen(true)}>
+                {selectedSKUs.length > 0 ? 'Edit Linked SKUs' : 'Link SKUs'}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setAddNewSKUOpen(true)}>
+                + Add New SKU
+              </Button>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-4">
@@ -232,6 +278,12 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
         onOpenChange={setSKUPickerOpen}
         selectedSKUs={selectedSKUs}
         onConfirm={handleConfirmSKUs}
+      />
+
+      <AddNewSKUModal
+        open={addNewSKUOpen}
+        onOpenChange={setAddNewSKUOpen}
+        onSKUCreated={handleNewSKUCreated}
       />
     </Dialog>
   );

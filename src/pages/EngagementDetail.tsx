@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useStore } from '@/lib/store';
 import { toast } from 'sonner';
 import { ArrowLeft, Lock, CheckCircle2, Clock, Upload, FileText, Sparkles, Plus, ExternalLink, FolderOpen, Building2 } from 'lucide-react';
@@ -61,6 +62,7 @@ export default function EngagementDetail() {
   const [entityConfigStatus, setEntityConfigStatus] = useState<'draft' | 'pending' | 'approved'>('draft');
   const [documentModalOpen, setDocumentModalOpen] = useState(false);
   const [selectedFolder, setSelectedFolder] = useState('');
+  const [accessPhaseTab, setAccessPhaseTab] = useState('entity-config');
 
   if (!engagement) {
     return (
@@ -128,17 +130,17 @@ export default function EngagementDetail() {
           </Button>
         </div>
 
-        <Card className="p-6">
-          <h2 className="text-xl font-semibold mb-6">Strategy Phase Dashboard</h2>
-          <div className="space-y-3">
-            {strategyModules.map((module, index) => (
-              <div
-                key={index}
-                className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors"
-              >
+        <div className="mb-6">
+          <h2 className="text-2xl font-semibold">Strategy Phase Dashboard</h2>
+        </div>
+
+        <div className="grid gap-4">
+          {strategyModules.map((module, index) => (
+            <Card key={index} className="p-6 shadow-sm">
+              <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <div className="font-medium mb-1">{module.name}</div>
-                  <div className="flex items-center gap-2">
+                  <div className="font-semibold text-base mb-2">{module.name}</div>
+                  <div className="flex items-center gap-2 mb-3">
                     <Badge variant="secondary" className="text-xs">{module.tier}</Badge>
                     {getStatusBadge(module.status)}
                   </div>
@@ -151,9 +153,9 @@ export default function EngagementDetail() {
                   {module.cta}
                 </Button>
               </div>
-            ))}
-          </div>
-        </Card>
+            </Card>
+          ))}
+        </div>
       </div>
 
       {/* Right Panel - Report Center */}
@@ -318,12 +320,23 @@ export default function EngagementDetail() {
           </Button>
         </div>
 
-        {/* Entity Configuration Section */}
-        <Card className="p-6">
-          <div className="mb-4">
-            <h2 className="text-xl font-semibold mb-1">Entity Configuration</h2>
-            <p className="text-sm text-muted-foreground">Ownership and coordination setup for regulatory and commercial entities</p>
-          </div>
+        <div className="mb-6">
+          <h2 className="text-2xl font-semibold">Access Phase</h2>
+        </div>
+
+        <Tabs value={accessPhaseTab} onValueChange={setAccessPhaseTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-3 mb-6">
+            <TabsTrigger value="entity-config" className="text-sm">Entity Configuration</TabsTrigger>
+            <TabsTrigger value="documents" className="text-sm">Engagement Documents</TabsTrigger>
+            <TabsTrigger value="dashboard" className="text-sm">Access Phase Dashboard</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="entity-config" className="space-y-4 animate-fade-in">
+            <Card className="p-6">
+              <div className="mb-4">
+                <h3 className="text-lg font-semibold mb-1">Entity Configuration</h3>
+                <p className="text-sm text-muted-foreground">Ownership and coordination setup for regulatory and commercial entities</p>
+              </div>
           
           <div className="space-y-3 mb-4">
             {renderEntityRow(
@@ -367,120 +380,164 @@ export default function EngagementDetail() {
             )}
           </div>
 
-          <div className="pt-4 border-t flex justify-end">
-            <Button onClick={handleSubmitForReview} disabled={entityConfigStatus === 'pending'}>
-              {entityConfigStatus === 'pending' ? (
-                <>
-                  <Clock className="h-4 w-4 mr-2" />
-                  Pending SGV Review
-                </>
-              ) : (
-                'Submit for Review'
-              )}
-            </Button>
-          </div>
-        </Card>
-
-        {/* Engagement Documents Section */}
-        <Card className="p-6">
-          <h2 className="text-lg font-semibold mb-4">Engagement Documents</h2>
-          <div className="grid md:grid-cols-2 gap-3">
-            <button
-              onClick={() => openDocumentFolder('Compliance')}
-              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
-            >
-              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
-              <div className="flex-1">
-                <div className="font-medium mb-1">Compliance</div>
-                <div className="text-xs text-muted-foreground mb-2">All MAH and regulatory files</div>
-                <Badge variant="secondary" className="text-xs">2 files</Badge>
+              <div className="pt-4 border-t flex justify-end">
+                <Button onClick={handleSubmitForReview} disabled={entityConfigStatus === 'pending'}>
+                  {entityConfigStatus === 'pending' ? (
+                    <>
+                      <Clock className="h-4 w-4 mr-2" />
+                      Pending SGV Review
+                    </>
+                  ) : (
+                    'Submit for Review'
+                  )}
+                </Button>
               </div>
-            </button>
+            </Card>
+          </TabsContent>
 
-            <button
-              onClick={() => openDocumentFolder('Import Logs')}
-              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
-            >
-              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
-              <div className="flex-1">
-                <div className="font-medium mb-1">Import Logs</div>
-                <div className="text-xs text-muted-foreground mb-2">Import/export and customs-related documents</div>
-                <Badge variant="secondary" className="text-xs">3 files</Badge>
-              </div>
-            </button>
-
-            <button
-              onClick={() => openDocumentFolder('Warehouse')}
-              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
-            >
-              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
-              <div className="flex-1">
-                <div className="font-medium mb-1">Warehouse</div>
-                <div className="text-xs text-muted-foreground mb-2">Proof of stock, delivery notes, inspection certificates</div>
-                <Badge variant="secondary" className="text-xs">5 files</Badge>
-              </div>
-            </button>
-
-            <button
-              onClick={() => openDocumentFolder('Partner Docs')}
-              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
-            >
-              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
-              <div className="flex-1">
-                <div className="font-medium mb-1">Partner Docs</div>
-                <div className="text-xs text-muted-foreground mb-2">Distributor contracts, partnership confirmations</div>
-                <Badge variant="secondary" className="text-xs">4 files</Badge>
-              </div>
-            </button>
-          </div>
-        </Card>
-
-        {/* Access Modules */}
-        <Card className="p-6">
-          <h2 className="text-xl font-semibold mb-6">Access Phase Dashboard</h2>
-          <div className="space-y-3">
-            {accessModules.map((module, index) => (
-              <Tooltip key={index} delayDuration={400}>
-                <TooltipTrigger asChild>
-                  <div
-                    className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors"
-                  >
-                    <div className="flex-1">
-                      <div className="font-medium mb-1">{module.name}</div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="secondary" className="text-xs">{module.tier}</Badge>
-                        {getStatusBadge(module.status)}
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant={module.status === 'Complete' ? 'outline' : module.status === 'Locked' ? 'outline' : 'default'}
-                      onClick={() => handleModuleCTA(module)}
-                    >
-                      {module.cta}
-                    </Button>
+          <TabsContent value="documents" className="space-y-4 animate-fade-in">
+            <Card className="p-6">
+              <h3 className="text-lg font-semibold mb-4">Engagement Documents</h3>
+              <div className="grid md:grid-cols-2 gap-3">
+                <button
+                  onClick={() => openDocumentFolder('Compliance')}
+                  className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
+                >
+                  <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+                  <div className="flex-1">
+                    <div className="font-medium mb-1">Compliance</div>
+                    <div className="text-xs text-muted-foreground mb-2">All MAH and regulatory files</div>
+                    <Badge variant="secondary" className="text-xs">2 files</Badge>
                   </div>
-                </TooltipTrigger>
-                {module.status === 'Locked' && (
-                  <TooltipContent side="top" className="max-w-xs">
-                    <p className="text-xs">
-                      This module requires an Advance plan. Upgrade to unlock advanced market entry tools and automation.
-                    </p>
-                  </TooltipContent>
-                )}
-              </Tooltip>
-            ))}
-          </div>
-        </Card>
+                </button>
 
-        <div className="flex justify-end gap-2">
-          <Button onClick={() => toast.success('Report generated')}>
-            Generate Report
-          </Button>
-          <Button onClick={() => toast.success('Proposed Access → Development')}>
-            Propose Access → Development
-          </Button>
-        </div>
+                <button
+                  onClick={() => openDocumentFolder('Import Logs')}
+                  className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
+                >
+                  <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+                  <div className="flex-1">
+                    <div className="font-medium mb-1">Import Logs</div>
+                    <div className="text-xs text-muted-foreground mb-2">Import/export and customs-related documents</div>
+                    <Badge variant="secondary" className="text-xs">3 files</Badge>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => openDocumentFolder('Warehouse')}
+                  className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
+                >
+                  <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+                  <div className="flex-1">
+                    <div className="font-medium mb-1">Warehouse</div>
+                    <div className="text-xs text-muted-foreground mb-2">Proof of stock, delivery notes, inspection certificates</div>
+                    <Badge variant="secondary" className="text-xs">5 files</Badge>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => openDocumentFolder('Partner Docs')}
+                  className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
+                >
+                  <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+                  <div className="flex-1">
+                    <div className="font-medium mb-1">Partner Docs</div>
+                    <div className="text-xs text-muted-foreground mb-2">Distributor contracts, partnership confirmations</div>
+                    <Badge variant="secondary" className="text-xs">4 files</Badge>
+                  </div>
+                </button>
+              </div>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="dashboard" className="space-y-4 animate-fade-in">
+            <div className="grid gap-4">
+              <Card className="p-6 shadow-sm">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="font-semibold text-base mb-2">Regulatory Workplan</div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <Badge variant="secondary" className="text-xs">Basic</Badge>
+                      <Badge className="bg-green-600 text-xs">✅ Complete</Badge>
+                    </div>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => toast.info('Opening Regulatory Workplan')}>
+                    View
+                  </Button>
+                </div>
+              </Card>
+
+              <Card className="p-6 shadow-sm">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="font-semibold text-base mb-2">Partner Activation</div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <Badge variant="secondary" className="text-xs">Basic</Badge>
+                      <Badge className="bg-green-600 text-xs">✅ Complete</Badge>
+                    </div>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => toast.info('Opening Partner Activation')}>
+                    View
+                  </Button>
+                </div>
+              </Card>
+
+              <Card className="p-6 shadow-sm">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="font-semibold text-base mb-2">Pricing Readiness</div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <Badge variant="secondary" className="text-xs">Basic</Badge>
+                      <Badge className="bg-yellow-600 text-xs">🟡 In Progress</Badge>
+                    </div>
+                  </div>
+                  <Button size="sm" onClick={() => toast.info('Opening Pricing Readiness')}>
+                    Update
+                  </Button>
+                </div>
+              </Card>
+
+              <Card className="p-6 shadow-sm">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="font-semibold text-base mb-2">Dependencies</div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <Badge variant="secondary" className="text-xs">Basic</Badge>
+                      <Badge className="bg-yellow-600 text-xs">🟡 In Progress</Badge>
+                    </div>
+                  </div>
+                  <Button size="sm" onClick={() => toast.info('Opening Dependencies')}>
+                    View
+                  </Button>
+                </div>
+              </Card>
+
+              <Card className="p-6 shadow-sm">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="font-semibold text-base mb-2">Submit for Development Approval</div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <Badge variant="secondary" className="text-xs">Gate</Badge>
+                      <Badge variant="outline" className="text-xs">Pending Completion</Badge>
+                    </div>
+                  </div>
+                  <Button size="sm" onClick={() => toast.success('Submitted for Development approval')}>
+                    Submit
+                  </Button>
+                </div>
+              </Card>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => toast.success('Report generated')}>
+                Generate Report
+              </Button>
+              <Button onClick={() => toast.success('Proposed Access → Development')}>
+                Propose Access → Development
+              </Button>
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
 
       {/* Right Panel */}

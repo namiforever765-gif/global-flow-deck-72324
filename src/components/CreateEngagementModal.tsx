@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,7 @@ interface CreateEngagementModalProps {
 }
 
 export default function CreateEngagementModal({ open, onOpenChange }: CreateEngagementModalProps) {
+  const navigate = useNavigate();
   const { addEngagement, currentUser } = useStore();
   const [formData, setFormData] = useState({
     title: '',
@@ -23,7 +25,6 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
     category: 'Wellness',
     clientName: '',
     startDate: new Date().toISOString().split('T')[0],
-    targetCompletion: '',
   });
 
   const [serviceComponents, setServiceComponents] = useState<ServiceComponent[]>([
@@ -39,7 +40,7 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.title || !formData.clientName || !formData.targetCompletion) {
+    if (!formData.title || !formData.clientName) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -58,7 +59,7 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
       clientName: formData.clientName,
       serviceComponents: serviceComponents,
       startDate: formData.startDate,
-      targetCompletion: formData.targetCompletion,
+      targetCompletion: new Date(new Date().setMonth(new Date().getMonth() + 6)).toISOString().split('T')[0],
       lastUpdated: new Date().toISOString(),
       strategyNotes: '',
       strategyFiles: [],
@@ -90,7 +91,6 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
       category: 'Wellness',
       clientName: '',
       startDate: new Date().toISOString().split('T')[0],
-      targetCompletion: '',
     });
     setServiceComponents(serviceComponents.map(c => ({ ...c, enabled: false })));
     setSelectedSKUs([]);
@@ -160,16 +160,6 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
                 onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
               />
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="targetCompletion">Target Completion *</Label>
-              <Input
-                id="targetCompletion"
-                type="date"
-                value={formData.targetCompletion}
-                onChange={(e) => setFormData({ ...formData, targetCompletion: e.target.value })}
-              />
-            </div>
           </div>
 
           <div className="space-y-3">
@@ -213,9 +203,14 @@ export default function CreateEngagementModal({ open, onOpenChange }: CreateEnga
                 ) : null;
               })}
             </div>
-            <Button type="button" variant="outline" onClick={() => setSKUPickerOpen(true)}>
-              {selectedSKUs.length > 0 ? 'Edit Linked SKUs' : 'Link SKUs'}
-            </Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setSKUPickerOpen(true)}>
+                {selectedSKUs.length > 0 ? 'Edit Linked SKUs' : 'Link SKUs'}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => navigate('/products')}>
+                + Add New SKU
+              </Button>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-4">

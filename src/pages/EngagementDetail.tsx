@@ -50,6 +50,9 @@ export default function EngagementDetail() {
   const [upgradeFeature, setUpgradeFeature] = useState('');
   const [skuPickerOpen, setSKUPickerOpen] = useState(false);
   
+  // Access Phase tab state
+  const [accessTab, setAccessTab] = useState<'entity' | 'documents' | 'dashboard'>('entity');
+  
   // Entity Configuration state
   const [mahEntity, setMahEntity] = useState<'sgv' | 'client' | '3p'>('sgv');
   const [iorEntity, setIorEntity] = useState<'sgv' | 'client' | '3p'>('sgv');
@@ -304,6 +307,9 @@ export default function EngagementDetail() {
     </div>
   );
 
+  // Determine if engagement is seeded (dummy data)
+  const isSeededEngagement = engagement?.id.startsWith('ENG-00');
+
   const renderAccessDashboard = () => (
     <div className="grid lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 space-y-4">
@@ -318,169 +324,315 @@ export default function EngagementDetail() {
           </Button>
         </div>
 
-        {/* Entity Configuration Section */}
+        {/* Tabs Header */}
         <Card className="p-6">
-          <div className="mb-4">
-            <h2 className="text-xl font-semibold mb-1">Entity Configuration</h2>
-            <p className="text-sm text-muted-foreground">Ownership and coordination setup for regulatory and commercial entities</p>
-          </div>
-          
-          <div className="space-y-3 mb-4">
-            {renderEntityRow(
-              'MAH Entity',
-              'Marketing Authorization Holder responsible for regulatory registration.',
-              mahEntity,
-              setMahEntity,
-              'mah'
-            )}
-            
-            {renderEntityRow(
-              'IOR Entity',
-              'Importer of Record responsible for customs documentation.',
-              iorEntity,
-              setIorEntity,
-              'ior'
-            )}
-            
-            {renderEntityRow(
-              'Warehouse',
-              'Storage facility for product intake and distribution.',
-              warehouse,
-              setWarehouse,
-              'warehouse'
-            )}
-            
-            {renderEntityRow(
-              'Distributor',
-              'Partner handling market distribution.',
-              distributor,
-              setDistributor,
-              'distributor'
-            )}
-            
-            {renderEntityRow(
-              'Partner Liaison',
-              'Coordination contact between partners and SGV.',
-              partnerLiaison,
-              setPartnerLiaison,
-              'liaison'
-            )}
-          </div>
-
-          <div className="pt-4 border-t flex justify-end">
-            <Button onClick={handleSubmitForReview} disabled={entityConfigStatus === 'pending'}>
-              {entityConfigStatus === 'pending' ? (
-                <>
-                  <Clock className="h-4 w-4 mr-2" />
-                  Pending SGV Review
-                </>
-              ) : (
-                'Submit for Review'
+          <div className="flex gap-6 border-b mb-6">
+            <button
+              onClick={() => setAccessTab('entity')}
+              className={`pb-3 px-1 relative transition-colors ${
+                accessTab === 'entity' 
+                  ? 'text-foreground font-medium' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Entity Configuration
+              {accessTab === 'entity' && (
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-500 to-blue-600" />
               )}
-            </Button>
-          </div>
-        </Card>
-
-        {/* Engagement Documents Section */}
-        <Card className="p-6">
-          <h2 className="text-lg font-semibold mb-4">Engagement Documents</h2>
-          <div className="grid md:grid-cols-2 gap-3">
-            <button
-              onClick={() => openDocumentFolder('Compliance')}
-              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
-            >
-              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
-              <div className="flex-1">
-                <div className="font-medium mb-1">Compliance</div>
-                <div className="text-xs text-muted-foreground mb-2">All MAH and regulatory files</div>
-                <Badge variant="secondary" className="text-xs">2 files</Badge>
-              </div>
             </button>
-
             <button
-              onClick={() => openDocumentFolder('Import Logs')}
-              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
+              onClick={() => setAccessTab('documents')}
+              className={`pb-3 px-1 relative transition-colors ${
+                accessTab === 'documents' 
+                  ? 'text-foreground font-medium' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
             >
-              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
-              <div className="flex-1">
-                <div className="font-medium mb-1">Import Logs</div>
-                <div className="text-xs text-muted-foreground mb-2">Import/export and customs-related documents</div>
-                <Badge variant="secondary" className="text-xs">3 files</Badge>
-              </div>
+              Engagement Documents
+              {accessTab === 'documents' && (
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-500 to-blue-600" />
+              )}
             </button>
-
             <button
-              onClick={() => openDocumentFolder('Warehouse')}
-              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
+              onClick={() => setAccessTab('dashboard')}
+              className={`pb-3 px-1 relative transition-colors ${
+                accessTab === 'dashboard' 
+                  ? 'text-foreground font-medium' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
             >
-              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
-              <div className="flex-1">
-                <div className="font-medium mb-1">Warehouse</div>
-                <div className="text-xs text-muted-foreground mb-2">Proof of stock, delivery notes, inspection certificates</div>
-                <Badge variant="secondary" className="text-xs">5 files</Badge>
-              </div>
-            </button>
-
-            <button
-              onClick={() => openDocumentFolder('Partner Docs')}
-              className="flex items-start gap-3 p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors text-left"
-            >
-              <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
-              <div className="flex-1">
-                <div className="font-medium mb-1">Partner Docs</div>
-                <div className="text-xs text-muted-foreground mb-2">Distributor contracts, partnership confirmations</div>
-                <Badge variant="secondary" className="text-xs">4 files</Badge>
-              </div>
+              Access Phase Dashboard
+              {accessTab === 'dashboard' && (
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-500 to-blue-600" />
+              )}
             </button>
           </div>
-        </Card>
 
-        {/* Access Modules */}
-        <Card className="p-6">
-          <h2 className="text-xl font-semibold mb-6">Access Phase Dashboard</h2>
-          <div className="space-y-3">
-            {accessModules.map((module, index) => (
-              <Tooltip key={index} delayDuration={400}>
-                <TooltipTrigger asChild>
-                  <div
-                    className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted/30 transition-colors"
-                  >
-                    <div className="flex-1">
-                      <div className="font-medium mb-1">{module.name}</div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="secondary" className="text-xs">{module.tier}</Badge>
-                        {getStatusBadge(module.status)}
+          {/* Tab Content with fade transition */}
+          <div className="transition-opacity duration-150">
+            {/* Entity Configuration Tab */}
+            {accessTab === 'entity' && (
+              <div>
+                <div className="mb-4">
+                  <p className="text-sm text-muted-foreground">Ownership and coordination setup for regulatory and commercial entities</p>
+                </div>
+                
+                <div className="space-y-3 mb-4">
+                  {renderEntityRow(
+                    'MAH Entity',
+                    'Marketing Authorization Holder responsible for regulatory registration.',
+                    mahEntity,
+                    setMahEntity,
+                    'mah'
+                  )}
+                  
+                  {renderEntityRow(
+                    'IOR Entity',
+                    'Importer of Record responsible for customs documentation.',
+                    iorEntity,
+                    setIorEntity,
+                    'ior'
+                  )}
+                  
+                  {renderEntityRow(
+                    'Warehouse',
+                    'Storage facility for product intake and distribution.',
+                    warehouse,
+                    setWarehouse,
+                    'warehouse'
+                  )}
+                  
+                  {renderEntityRow(
+                    'Distributor',
+                    'Partner handling market distribution.',
+                    distributor,
+                    setDistributor,
+                    'distributor'
+                  )}
+                  
+                  {renderEntityRow(
+                    'Partner Liaison',
+                    'Coordination contact between partners and SGV.',
+                    partnerLiaison,
+                    setPartnerLiaison,
+                    'liaison'
+                  )}
+                </div>
+
+                <div className="pt-4 border-t flex justify-end">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div>
+                        <Button 
+                          onClick={handleSubmitForReview} 
+                          disabled={entityConfigStatus === 'pending'}
+                        >
+                          {entityConfigStatus === 'pending' ? (
+                            <>
+                              <Clock className="h-4 w-4 mr-2" />
+                              Pending SGV Review
+                            </>
+                          ) : (
+                            'Submit for Review'
+                          )}
+                        </Button>
                       </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant={module.status === 'Complete' ? 'outline' : module.status === 'Locked' ? 'outline' : 'default'}
-                      onClick={() => handleModuleCTA(module)}
-                    >
-                      {module.cta}
-                    </Button>
+                    </TooltipTrigger>
+                    {entityConfigStatus === 'pending' && (
+                      <TooltipContent>
+                        <p className="text-xs">Editing disabled until SGV unlock</p>
+                      </TooltipContent>
+                    )}
+                  </Tooltip>
+                </div>
+              </div>
+            )}
+
+            {/* Engagement Documents Tab */}
+            {accessTab === 'documents' && (
+              <div>
+                <div className="grid md:grid-cols-2 gap-3">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        onClick={() => openDocumentFolder('Compliance')}
+                        className="flex items-start gap-3 p-4 border border-border rounded-xl hover:bg-muted/30 transition-colors text-left shadow-sm bg-card"
+                      >
+                        <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+                        <div className="flex-1">
+                          <div className="font-medium mb-1">Compliance</div>
+                          <div className="text-xs text-muted-foreground mb-2">All MAH and regulatory files</div>
+                          <Badge variant="secondary" className="text-xs">{isSeededEngagement ? '2 files' : '0 files'}</Badge>
+                        </div>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p className="text-xs">Click to open folder and upload documents</p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        onClick={() => openDocumentFolder('Import Logs')}
+                        className="flex items-start gap-3 p-4 border border-border rounded-xl hover:bg-muted/30 transition-colors text-left shadow-sm bg-card"
+                      >
+                        <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+                        <div className="flex-1">
+                          <div className="font-medium mb-1">Import Logs</div>
+                          <div className="text-xs text-muted-foreground mb-2">Import/export and customs-related documents</div>
+                          <Badge variant="secondary" className="text-xs">{isSeededEngagement ? '3 files' : '0 files'}</Badge>
+                        </div>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p className="text-xs">Click to open folder and upload documents</p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        onClick={() => openDocumentFolder('Warehouse')}
+                        className="flex items-start gap-3 p-4 border border-border rounded-xl hover:bg-muted/30 transition-colors text-left shadow-sm bg-card"
+                      >
+                        <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+                        <div className="flex-1">
+                          <div className="font-medium mb-1">Warehouse</div>
+                          <div className="text-xs text-muted-foreground mb-2">Proof of stock, delivery notes, inspection certificates</div>
+                          <Badge variant="secondary" className="text-xs">{isSeededEngagement ? '5 files' : '0 files'}</Badge>
+                        </div>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p className="text-xs">Click to open folder and upload documents</p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        onClick={() => openDocumentFolder('Partner Docs')}
+                        className="flex items-start gap-3 p-4 border border-border rounded-xl hover:bg-muted/30 transition-colors text-left shadow-sm bg-card"
+                      >
+                        <FolderOpen className="h-5 w-5 text-primary mt-0.5" />
+                        <div className="flex-1">
+                          <div className="font-medium mb-1">Partner Docs</div>
+                          <div className="text-xs text-muted-foreground mb-2">Distributor contracts, partnership confirmations</div>
+                          <Badge variant="secondary" className="text-xs">{isSeededEngagement ? '4 files' : '0 files'}</Badge>
+                        </div>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p className="text-xs">Click to open folder and upload documents</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              </div>
+            )}
+
+            {/* Access Phase Dashboard Tab - Card Style */}
+            {accessTab === 'dashboard' && (
+              <div>
+                {isSeededEngagement ? (
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {/* Regulatory Workplan Card */}
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Card className="p-4 hover:shadow-md transition-shadow cursor-pointer">
+                          <div className="flex items-start justify-between mb-2">
+                            <h3 className="font-semibold">Regulatory Workplan</h3>
+                            <Badge className="bg-green-600">Complete</Badge>
+                          </div>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            MAH, PMS, and documentation readiness tracker
+                          </p>
+                          <Button variant="link" className="p-0 h-auto">
+                            View Details →
+                          </Button>
+                        </Card>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="text-xs">Review MAH, PMS, and documentation readiness</p>
+                      </TooltipContent>
+                    </Tooltip>
+
+                    {/* Partner Activation Card */}
+                    <Card className="p-4 hover:shadow-md transition-shadow cursor-pointer">
+                      <div className="flex items-start justify-between mb-2">
+                        <h3 className="font-semibold">Partner Activation</h3>
+                        <Badge className="bg-yellow-600">In Progress</Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-3">
+                        Distributor and liaison coordination status
+                      </p>
+                      <Button variant="link" className="p-0 h-auto">
+                        View Details →
+                      </Button>
+                    </Card>
+
+                    {/* Pricing Readiness Card */}
+                    <Card className="p-4 hover:shadow-md transition-shadow cursor-pointer">
+                      <div className="flex items-start justify-between mb-2">
+                        <h3 className="font-semibold">Pricing Readiness</h3>
+                        <Badge className="bg-green-600">Complete</Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-3">
+                        Market pricing configuration validation
+                      </p>
+                      <Button variant="link" className="p-0 h-auto">
+                        View Details →
+                      </Button>
+                    </Card>
+
+                    {/* Dependencies Card */}
+                    <Card className="p-4 hover:shadow-md transition-shadow cursor-pointer">
+                      <div className="flex items-start justify-between mb-2">
+                        <h3 className="font-semibold">Dependencies</h3>
+                        <Badge variant="secondary">Basic</Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-3">
+                        Checklist of linked docs and SKUs
+                      </p>
+                      <Button variant="link" className="p-0 h-auto">
+                        View Details →
+                      </Button>
+                    </Card>
+
+                    {/* Submit for Development Approval Card - Full Width */}
+                    <Card className="p-4 md:col-span-2 bg-primary/5 border-primary/20">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="font-semibold mb-1">Submit for Development Approval</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {currentUser?.role === 'SG Ops' 
+                              ? 'Propose transition to Development Phase' 
+                              : currentUser?.role === 'Brand Exec'
+                              ? 'Review and approve Access Phase completion'
+                              : 'Awaiting approval from authorized roles'}
+                          </p>
+                        </div>
+                        {(currentUser?.role === 'SG Ops' || currentUser?.role === 'Brand Exec') && (
+                          <Button onClick={() => toast.success('Proposed Access → Development')}>
+                            {currentUser?.role === 'SG Ops' ? 'Propose' : 'Approve'}
+                          </Button>
+                        )}
+                      </div>
+                    </Card>
                   </div>
-                </TooltipTrigger>
-                {module.status === 'Locked' && (
-                  <TooltipContent side="top" className="max-w-xs">
-                    <p className="text-xs">
-                      This module requires an Advance plan. Upgrade to unlock advanced market entry tools and automation.
+                ) : (
+                  <div className="text-center py-12">
+                    <Building2 className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                    <h3 className="text-lg font-semibold mb-2">No data yet</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Access Phase Dashboard will populate as you complete Entity Configuration and upload documents.
                     </p>
-                  </TooltipContent>
+                  </div>
                 )}
-              </Tooltip>
-            ))}
+              </div>
+            )}
           </div>
         </Card>
-
-        <div className="flex justify-end gap-2">
-          <Button onClick={() => toast.success('Report generated')}>
-            Generate Report
-          </Button>
-          <Button onClick={() => toast.success('Proposed Access → Development')}>
-            Propose Access → Development
-          </Button>
-        </div>
       </div>
 
       {/* Right Panel */}
